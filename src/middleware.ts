@@ -8,9 +8,6 @@ const requiredEnvs = [
   'NEXT_PUBLIC_SUPABASE_ANON_KEY',
   'NODE_ENV'
 ] as const
-requiredEnvs.forEach(env => {
-  if (!process.env[env]) throw new Error(`Missing required environment variable: ${env}`)
-})
 
 // Define public routes as a constant set for O(1) lookup
 const PUBLIC_ROUTES = new Set([
@@ -25,6 +22,12 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next()
   }
 
+  const missing = requiredEnvs.filter(env => !process.env[env])
+  if (missing.length > 0) {
+    console.error(`Missing required environment variables: ${missing.join(', ')}`)
+    return NextResponse.json({ error: 'The app is not configured yet.' }, { status: 503 })
+  }
+
   const res = NextResponse.next()
   
   // Create supabase server client with enhanced cookie security
@@ -37,7 +40,7 @@ export async function middleware(req: NextRequest) {
           name: cookie.name,
           value: cookie.value,
         })),
-        setAll: (cookiesList) => {
+        setAll: (cookiesList: { name: string; value: string; options?: Record<string, unknown> }[]) => {
           cookiesList.forEach(({ name, value, ...options }) => {
             res.cookies.set({
               name,

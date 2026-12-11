@@ -151,7 +151,7 @@ export async function POST(request: Request) {
 
         // Send follow-up email for not_interested immediately, or for no_answer only when max attempts reached
         // Also ensure we haven't sent a follow-up email already
-        if (lead && !lead.follow_up_email_sent && (
+        if (lead && lead.email && !lead.follow_up_email_sent && (
           status === 'not_interested' || 
           (status === 'no_answer' && lead.call_attempts >= settings.max_attempts)
         )) {

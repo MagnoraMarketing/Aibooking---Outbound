@@ -4,6 +4,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { AuthAwareLayout } from "@/components/layouts/auth-aware-layout";
 import { Providers } from './providers'
 
+// Every page needs the signed-in user, so nothing is prerendered at build
+// time (which also lets the app build before its Supabase keys are set).
+export const dynamic = "force-dynamic";
+
 const inter = Inter({ subsets: ["latin"] });
 
 export default function RootLayout({

@@ -1,20 +1,21 @@
 import { z } from 'zod';
 
-if (!process.env.CALCOM_API_KEY) throw new Error('CALCOM_API_KEY is required');
-if (!process.env.CALCOM_EVENT_TYPE_ID) throw new Error('CALCOM_EVENT_TYPE_ID is required');
-if (!process.env.CALCOM_EVENT_DURATION) throw new Error('CALCOM_EVENT_DURATION is required');
-if (!process.env.CALCOM_USERNAME) throw new Error('CALCOM_USERNAME is required');
-if (!process.env.CALCOM_EVENT_SLUG) throw new Error('CALCOM_EVENT_SLUG is required');
-
 const BASE_URL = 'https://api.cal.com/v2';
 
-const config = {
-  apiKey: process.env.CALCOM_API_KEY,
-  eventTypeId: parseInt(process.env.CALCOM_EVENT_TYPE_ID, 10),
-  eventDuration: parseInt(process.env.CALCOM_EVENT_DURATION, 10),
-  username: process.env.CALCOM_USERNAME,
-  eventSlug: process.env.CALCOM_EVENT_SLUG,
-} as const;
+// Read when a booking call is made, so the app builds and runs without
+// Cal.com configured.
+function calConfig() {
+  for (const name of ['CALCOM_API_KEY', 'CALCOM_EVENT_TYPE_ID', 'CALCOM_EVENT_DURATION', 'CALCOM_USERNAME', 'CALCOM_EVENT_SLUG']) {
+    if (!process.env[name]) throw new Error(`${name} is required`);
+  }
+  return {
+    apiKey: process.env.CALCOM_API_KEY!,
+    eventTypeId: parseInt(process.env.CALCOM_EVENT_TYPE_ID!, 10),
+    eventDuration: parseInt(process.env.CALCOM_EVENT_DURATION!, 10),
+    username: process.env.CALCOM_USERNAME!,
+    eventSlug: process.env.CALCOM_EVENT_SLUG!,
+  };
+}
 
 const slotSchema = z.object({
   time: z.string(),
@@ -104,13 +105,13 @@ export async function getAvailability(days: number = 5): Promise<AvailabilityRes
     const params = new URLSearchParams({
       startTime,
       endTime,
-      eventTypeId: config.eventTypeId.toString(),
-      eventTypeSlug: config.eventSlug,
-      duration: config.eventDuration.toString(),
+      eventTypeId: calConfig().eventTypeId.toString(),
+      eventTypeSlug: calConfig().eventSlug,
+      duration: calConfig().eventDuration.toString(),
     });
 
     // Add username list parameter
-    params.append('usernameList[]', config.username);
+    params.append('usernameList[]', calConfig().username);
     
     const url = `${BASE_URL}/slots/available?${params}`;
 
@@ -118,7 +119,7 @@ export async function getAvailability(days: number = 5): Promise<AvailabilityRes
     
     const response = await fetch(url, {
       headers: {
-        Authorization: `Bearer ${config.apiKey}`,
+        Authorization: `Bearer ${calConfig().apiKey}`,
         'Content-Type': 'application/json',
       },
     });
@@ -160,12 +161,12 @@ export async function createBooking(details: BookingDetails): Promise<BookingRes
     const response = await fetch(`${BASE_URL}/bookings`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${config.apiKey}`,
+        Authorization: `Bearer ${calConfig().apiKey}`,
         'Content-Type': 'application/json',
         'cal-api-version': '2024-08-13'
       },
       body: JSON.stringify({
-        eventTypeId: config.eventTypeId,
+        eventTypeId: calConfig().eventTypeId,
         start: details.startTime,
         attendee: {
           name: details.name,

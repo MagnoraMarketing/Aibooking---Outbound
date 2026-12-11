@@ -5,22 +5,28 @@ import { CallLogService } from '@/lib/services/call-logs'
 import type { Lead } from '@/lib/supabase/types'
 import { createServiceClient } from '@/lib/supabase/service'
 
-if (!process.env.VAPI_API_KEY) throw new Error('VAPI_API_KEY is required')
-if (!process.env.VAPI_ASSISTANT_ID) throw new Error('VAPI_ASSISTANT_ID is required')
-if (!process.env.VAPI_PHONE_NUMBER_ID) throw new Error('VAPI_PHONE_NUMBER_ID is required')
-if (!process.env.CRON_SECRET) throw new Error('CRON_SECRET is required')
+const REQUIRED_ENV = ['VAPI_API_KEY', 'VAPI_ASSISTANT_ID', 'VAPI_PHONE_NUMBER_ID', 'CRON_SECRET'] as const
 
-// Create service instances with the service role client
-const serviceClient = createServiceClient()
-const settingsService = new SettingsService(serviceClient)
-const leadsService = new LeadsService(serviceClient)
-const callLogService = new CallLogService(serviceClient)
+// Service instances with the service role client, created on first use so
+// the app builds without its secrets.
+let services: { settingsService: SettingsService; leadsService: LeadsService; callLogService: CallLogService } | null = null
+function getServices() {
+  if (!services) {
+    const serviceClient = createServiceClient()
+    services = {
+      settingsService: new SettingsService(serviceClient),
+      leadsService: new LeadsService(serviceClient),
+      callLogService: new CallLogService(serviceClient),
+    }
+  }
+  return services
+}
 
 // Fetch automation settings from Supabase
 async function getAutomationSettings() {
   console.log('Fetching automation settings...');
   try {
-    const settings = await settingsService.getAutomationSettings();
+    const settings = await getServices().settingsService.getAutomationSettings();
     // console.log('Settings retrieved:', settings);
     return settings;
   } catch (error) {
@@ -91,6 +97,12 @@ async function initiateVapiCall(lead: Lead) {
 export async function GET(request: NextRequest) {
   try {
     console.log('Cron job started');
+
+    const missing = REQUIRED_ENV.filter((name) => !process.env[name])
+    if (missing.length > 0) {
+      console.error('Cron job not configured, missing:', missing.join(', '))
+      return NextResponse.json({ error: `Not configured: ${missing.join(', ')}` }, { status: 503 })
+    }
     
     // Verify cron authentication
     const authHeader = request.headers.get('authorization');
@@ -115,7 +127,7 @@ export async function GET(request: NextRequest) {
 
     // Fetch leads to process
     console.log('Fetching pending leads...');
-    const { success, leads, error: fetchError } = await leadsService.fetchPendingLeads(maxCallsBatch, retryInterval, maxAttempts)
+    const { success, leads, error: fetchError } = await getServices().leadsService.fetchPendingLeads(maxCallsBatch, retryInterval, maxAttempts)
 
     if (!success || !leads) {
       console.log('Error fetching leads:', fetchError);
@@ -136,13 +148,13 @@ export async function GET(request: NextRequest) {
           const callResult = await initiateVapiCall(lead)
 
           // Create call log
-          const { error: logError } = await callLogService.createCallLog(lead.id, callResult)
+          const { error: logError } = await getServices().callLogService.createCallLog(lead.id, callResult)
           if (logError) {
             console.error('Error creating call log:', logError)
           }
 
           // Update lead with call attempt
-          const { success, error: updateError } = await leadsService.updateLeadWithCallAttempt(lead.id, lead.call_attempts)
+          const { success, error: updateError } = await getServices().leadsService.updateLeadWithCallAttempt(lead.id, lead.call_attempts)
 
           if (!success) {
             console.log('Error updating lead:', updateError)

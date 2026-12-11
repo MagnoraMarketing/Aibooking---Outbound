@@ -23,6 +23,7 @@ import debounce from "lodash/debounce";
 // Import our new components and hooks
 import { CSVPreviewDialog } from "./csv-preview-dialog";
 import { LeadFormDialog } from "./lead-form-dialog";
+import { LeadPurchaseDialog } from "./lead-purchase-dialog";
 import { LeadTableHeader } from "./table-header";
 import { LeadTableBody } from "./table-body";
 import { useLeadSort } from "./hooks/use-lead-sort";
@@ -46,6 +47,7 @@ export function LeadTable({ initialLeads }: LeadTableProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const [isAddingLead, setIsAddingLead] = useState(false);
+  const [isBuyingLeads, setIsBuyingLeads] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalRecords, setTotalRecords] = useState(initialLeads.length);
   const { toast } = useToast();
@@ -427,6 +429,9 @@ export function LeadTable({ initialLeads }: LeadTableProps) {
           <Button onClick={() => fileInputRef.current?.click()}>
             Import CSV
           </Button>
+          <Button variant="secondary" onClick={() => setIsBuyingLeads(true)}>
+            Buy leads
+          </Button>
         </div>
         {selectedLeads.length > 0 && (
           <div className="flex gap-2">
@@ -523,6 +528,12 @@ export function LeadTable({ initialLeads }: LeadTableProps) {
         open={isAddingLead}
         onOpenChange={setIsAddingLead}
         onSubmit={handleAddLead}
+      />
+
+      <LeadPurchaseDialog
+        open={isBuyingLeads}
+        onOpenChange={setIsBuyingLeads}
+        onDelivered={() => fetchLeads(false)}
       />
 
       <CSVPreviewDialog
