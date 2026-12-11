@@ -8,9 +8,6 @@ const requiredEnvs = [
   'NEXT_PUBLIC_SUPABASE_ANON_KEY',
   'NODE_ENV'
 ] as const
-requiredEnvs.forEach(env => {
-  if (!process.env[env]) throw new Error(`Missing required environment variable: ${env}`)
-})
 
 // Define public routes as a constant set for O(1) lookup
 const PUBLIC_ROUTES = new Set([
@@ -23,6 +20,12 @@ export async function middleware(req: NextRequest) {
   // Early return for static assets and public files
   if (req.nextUrl.pathname.match(/\.(ico|png|jpg|jpeg|svg|css|js)$/)) {
     return NextResponse.next()
+  }
+
+  const missing = requiredEnvs.filter(env => !process.env[env])
+  if (missing.length > 0) {
+    console.error(`Missing required environment variables: ${missing.join(', ')}`)
+    return NextResponse.json({ error: 'The app is not configured yet.' }, { status: 503 })
   }
 
   const res = NextResponse.next()
