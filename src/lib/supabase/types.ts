@@ -14,6 +14,11 @@ export interface Database {
           last_called_at: string | null
           cal_booking_uid: string | null
           follow_up_email_sent: boolean
+          campaign_id?: string | null
+          source?: 'import' | 'manual' | 'purchase' | string
+          cvr?: string | null
+          notes?: string | null
+          lead_purchase_id?: string | null
           created_at: string
           updated_at: string
         }
