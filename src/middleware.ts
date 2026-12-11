@@ -37,7 +37,7 @@ export async function middleware(req: NextRequest) {
           name: cookie.name,
           value: cookie.value,
         })),
-        setAll: (cookiesList) => {
+        setAll: (cookiesList: { name: string; value: string; options?: Record<string, unknown> }[]) => {
           cookiesList.forEach(({ name, value, ...options }) => {
             res.cookies.set({
               name,

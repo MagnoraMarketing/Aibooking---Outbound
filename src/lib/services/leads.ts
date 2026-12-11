@@ -143,7 +143,7 @@ export class LeadsService {
     }
   }
 
-  async createLeads(leads: Omit<Lead, 'id' | 'created_at' | 'updated_at'>[]): Promise<{ success: boolean; error?: any }> {
+  async createLeads(leads: (Omit<Lead, 'id' | 'created_at' | 'updated_at' | 'timezone'> & { timezone?: string })[]): Promise<{ success: boolean; error?: any }> {
     try {
       const { error } = await this.supabase
         .from('leads')

@@ -24,6 +24,7 @@ export interface Database {
         }
         Insert: Omit<Database['public']['Tables']['leads']['Row'], 'id'>
         Update: Partial<Database['public']['Tables']['leads']['Row']>
+        Relationships: []
       }
       settings: {
         Row: {
@@ -37,6 +38,7 @@ export interface Database {
         }
         Insert: Omit<Database['public']['Tables']['settings']['Row'], 'id'>
         Update: Partial<Database['public']['Tables']['settings']['Row']>
+        Relationships: []
       }
     }
     Views: {
@@ -46,6 +48,9 @@ export interface Database {
       [_ in never]: never
     }
     Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
       [_ in never]: never
     }
   }
